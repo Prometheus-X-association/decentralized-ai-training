@@ -52,10 +52,10 @@ async def do_aggregation(aggregation_config: dict) -> dict:
             - dict: {aggregated_model_host, aggregated_model_uri}
                 
     '''
-    combined_model = await agg_helper.aggregate_models(aggregation_config, LOCK_NAME, MODELS_PATH, TEST_DATA_PATH)
+    combined_model, _ = await agg_helper.aggregate_models(aggregation_config, LOCK_NAME, MODELS_PATH, TEST_DATA_PATH)
 
     if "forward_model_to" in aggregation_config:
-        model_id = await agg_helper.forward_model(combined_model, aggregation_config["forward_model_to"][0], LOCK_NAME)
+        model_id = await agg_helper.forward_model(combined_model, aggregation_config["forward_model_to"], LOCK_NAME)
 
     return {"model_id": model_id}
 

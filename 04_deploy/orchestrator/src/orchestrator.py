@@ -214,7 +214,11 @@ async def do_training(aggregation_tree: Annotated[
     ),
 ]) -> dict:
     print(aggregation_tree)
-    aggtp = agg_tree_processor.AggregationTreeProcessor(aggregation_tree)
+    try:
+        aggtp = agg_tree_processor.AggregationTreeProcessor(aggregation_tree)
+    except ValueError as e:
+        raise fastapi.HTTPException(status_code=fastapi.status.HTTP_400_BAD_REQUEST,
+                                    detail=f"Invalid aggregation tree: {str(e)}")
 
     # Train client models:
     global_model_host, global_model_id = "", ""
