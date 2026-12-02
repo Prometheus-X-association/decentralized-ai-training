@@ -28,6 +28,8 @@ MLFLOW_ADMIN_PASSWORD = os.getenv("MLFLOW_AUTH_ADMIN_PASSWORD", "admin_password"
 MLFLOW_AGGREGATOR_PASSWORD = os.getenv("MLFLOW_AGGREGATOR_PASSWORD", "aggregator_password")
 MLFLOW_MODEL_USER_PASSWORD = os.getenv("MLFLOW_MODEL_USER_PASSWORD", "model_user_password")
 mlflow_tracking_uri_internal = os.getenv("mlflow_tracking_uri_internal", "http://localhost:5000")
+mlflow_tracking_uri_external = os.getenv("mlflow_tracking_uri_external", "http://localhost:5100")
+mlflow_tracking_uri_organizational = os.getenv("mlflow_tracking_uri_organizational", "http://aggregator-top:5000")
 
 # Polling the health endpoint instead of guessing a fixed sleep duration, to make sure the mlflow server is started up
 def _wait_for_health(url: str, timeout: int = 30, interval: float = 0.5) -> None:
@@ -71,11 +73,13 @@ def _wait_for_auth_ready(tracking_uri: str, username: str, password: str,
 def aggregator_container(mlflow_auth_config): 
     """Build the aggregator image, run it, wait for it to be healthy,
     yield control to the tests, then always clean up."""
-    docker_args = [ "docker", "run", "--name", CONTAINER_NAME, "-d", 
+    docker_args = [ "docker", "run", "--name", CONTAINER_NAME, "-d",
                 "-e", "MLFLOW_AUTH_ADMIN_PASSWORD",
                 "-e", "MLFLOW_AGGREGATOR_PASSWORD",
                 "-e", "MLFLOW_MODEL_USER_PASSWORD",
                 "-e", f"mlflow_tracking_uri_internal={mlflow_tracking_uri_internal}",
+                "-e", f"mlflow_tracking_uri_external={mlflow_tracking_uri_external}",
+                "-e", f"mlflow_tracking_uri_organizational={mlflow_tracking_uri_organizational}",
                 "-p", f"{MLFLOW_PORT}:5000",
                 "-p", f"{AGGREGATOR_HEALTH_PORT}:8000",
                 "-v", f"{DATA_PATH}/agg_test:/data",
