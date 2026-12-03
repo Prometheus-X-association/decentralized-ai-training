@@ -228,3 +228,4 @@ __marimo__/
 *.keras
 model.json
 05_test/mlflow.db
+05_test/.container.env

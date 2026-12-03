@@ -28,10 +28,10 @@ jobs:
 
     env:
       GITHUB_USER: ${{ secrets.SECRET_GITHUB_USER }}
-      ADMIN_PASSWORD: ${{ secrets.ADMIN_PASSWORD }}
-      AGGREGATOR_PASSWORD: ${{ secrets.AGGREGATOR_PASSWORD }}
-      MODEL_USER_PASSWORD: ${{ secrets.MODEL_USER_PASSWORD }}
-
+      MLFLOW_AUTH_ADMIN_PASSWORD: ${{ secrets.MLFLOW_AUTH_ADMIN_PASSWORD}}
+      MLFLOW_AGGREGATOR_PASSWORD: ${{ secrets.MLFLOW_AGGREGATOR_PASSWORD}}
+      MLFLOW_MODEL_USER_PASSWORD: ${{ secrets.MLFLOW_MODEL_USER_PASSWORD}}
+    
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4

@@ -57,10 +57,10 @@ def test_unauthenticated_request_is_rejected(aggregator_container, tracking_uri)
 # ---------------------------------------------------------------------------
 # 2. Test: Admin authentication should succeed
 # ---------------------------------------------------------------------------
-def test_admin_can_send_authenticated_requests(aggregator_container, admin_config, tracking_uri):
+def test_admin_can_send_authenticated_requests(aggregator_container, mlflow_auth_config, tracking_uri):
     response = requests.get(
         f"{tracking_uri}/#/experiments", 
-        auth=('admin', admin_config["admin_password"])
+        auth=('admin', mlflow_auth_config["admin_password"])
     )
     assert response.status_code == 200
     
