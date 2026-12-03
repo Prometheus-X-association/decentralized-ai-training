@@ -1,3 +1,5 @@
+import agg_tree_validator
+
 class AggregationTreeProcessor:
     def __process_aggregation_tree_data_processors(self):
         self.data_processors = []
@@ -31,12 +33,14 @@ class AggregationTreeProcessor:
         target_map = {}
         for i, source_url in enumerate(model_sources):
             source = None
+            source_is_processor = False
             #searching for the source in the aggregation tree:
             ii = 0
             while ii < len(self.aggregation_tree["processors"]) and self.aggregation_tree["processors"][ii]["uri"] != source_url:
                 ii += 1
             if ii < len(self.aggregation_tree["processors"]):
                 source = self.aggregation_tree["processors"][ii]
+                source_is_processor = True
             else:
                 level = 0
                 found = False
@@ -53,25 +57,28 @@ class AggregationTreeProcessor:
             if source is None:
                 raise ValueError(f"Source URL {source_url} not found in aggregation tree")
             
-            if len(source["forward_model_to"]) == 1:
-                target = source["forward_model_to"][0]
-                if target not in target_map:
-                    target_map[target] = []
-                target_map[target].append(model_ids[i])
-            else:
+            if source_is_processor:
                 for k in range(len(model_ids[i])):
                     model_id = model_ids[i][k]
                     target = source["forward_model_to"][k]
                     if target not in target_map:
                         target_map[target] = []
                     target_map[target].append(model_id)
+            else:
+                target = source["forward_model_to"]
+                if target not in target_map:
+                    target_map[target] = []
+                target_map[target].append(model_ids[i])
         return target_map
 
 
     def __init__(self, aggregation_tree):
-            self.aggregation_tree = aggregation_tree
-            self.__process_aggregation_tree_data_processors()
-            self.__process_aggregation_tree_aggregators()
+        is_tree_valid, message = agg_tree_validator.check_aggregation_paths(aggregation_tree)
+        if not is_tree_valid:
+            raise ValueError(message)
+        self.aggregation_tree = aggregation_tree
+        self.__process_aggregation_tree_data_processors()
+        self.__process_aggregation_tree_aggregators()
 
     def get_data_processor_configs(self,
                                    global_model_host,

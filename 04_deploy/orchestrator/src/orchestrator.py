@@ -48,6 +48,32 @@ async def custom_swagger_ui():
 STATIC_PREFIX_API = os.getenv("STATIC_PREFIX_API", "")
 router = APIRouter(prefix=STATIC_PREFIX_API, redirect_slashes=False)
 
+EXAMPLE_AGGREGATION_TREE = {
+    "processors": [
+        {"uri": "http://data-processor-0:8000",
+            "train_data_uri": "/data/train_data.npz",
+            "forward_model_to": ["http://aggregator-1:8000", "http://aggregator-2:8000"]},
+        {"uri": "http://data-processor-1:8000",
+            "train_data_uri": "/data/train_data.npz",
+            "forward_model_to": ["http://aggregator-1:8000", "http://aggregator-2:8000"]}
+    ],
+    "aggregators": [
+        {"uri":"http://aggregator-1:8000",
+            "forward_model_to": "http://aggregator-top:8000",
+            "top_level_aggregator": False,
+            "aggregation_level": 0},
+        {"uri":"http://aggregator-2:8000",
+            "forward_model_to": "http://aggregator-top:8000",
+            "top_level_aggregator": False,
+            "aggregation_level": 0},
+        {"uri":"http://aggregator-top:8000",
+            "forward_model_to": "",
+            "top_level_aggregator": True,
+            "aggregation_level": 1}
+    ],
+    "aggregation_algorithm": "fedavg"
+}
+
 
 '''@router.get("/get_model")
 async def get_model() -> dict:
@@ -185,36 +211,16 @@ async def do_training(aggregation_tree: Annotated[
     dict,
     Body(
         examples=[
-            {
-                "processors": [
-                    {"uri": "http://data-processor-0:8000",
-                     "train_data_uri": "/data/train_data.npz",
-                     "forward_model_to": ["http://aggregator-1:8000", "http://aggregator-2:8000"]},
-                    {"uri": "http://data-processor-1:8000",
-                     "train_data_uri": "/data/train_data.npz",
-                     "forward_model_to": ["http://aggregator-1:8000", "http://aggregator-2:8000"]}
-                ],
-                "aggregators": [
-                    {"uri":"http://aggregator-1:8000",
-                     "forward_model_to": ["http://aggregator-top:8000"],
-                     "top_level_aggregator": False,
-                     "aggregation_level": 0},
-                    {"uri":"http://aggregator-2:8000",
-                     "forward_model_to": ["http://aggregator-top:8000"],
-                     "top_level_aggregator": False,
-                     "aggregation_level": 0},
-                    {"uri":"http://aggregator-top:8000",
-                     "forward_model_to": [],
-                     "top_level_aggregator": True,
-                     "aggregation_level": 1}
-                ],
-                "aggregation_algorithm": "fedavg"
-            }
+            EXAMPLE_AGGREGATION_TREE
         ],
     ),
 ]) -> dict:
     print(aggregation_tree)
-    aggtp = agg_tree_processor.AggregationTreeProcessor(aggregation_tree)
+    try:
+        aggtp = agg_tree_processor.AggregationTreeProcessor(aggregation_tree)
+    except ValueError as e:
+        raise fastapi.HTTPException(status_code=fastapi.status.HTTP_400_BAD_REQUEST,
+                                    detail=f"Invalid aggregation tree: {str(e)}")
 
     # Train client models:
     global_model_host, global_model_id = "", ""
